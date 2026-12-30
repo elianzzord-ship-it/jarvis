@@ -1,3 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030914">
+<title>JARVIS</title>
 
-<h1>JARVIS</h1>
-<p>Dime “JARVIS” para activarme.</p>
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at center, #102d50, #030914 70%);
+  color: #75dfff;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+header {
+  width: 100%;
+  padding: 22px;
+  text-align: center;
+  letter-spacing: 6px;
+  font-size: 25px;
+  border-bottom: 1px solid #17618b;
+}
+
+.status {
+  margin-top: 20px;
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: #55cfff;
+}
+
+.orb {
+  width: 190px;
+  height: 190px;
+  margin: 55px auto 25px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #d8faff 0%, #37bfff 15%, #07528c 48%, #031426 75%);
+  box-shadow: 0 0 25px #22baff, 0 0 75px #087dc8;
+  animation: pulse 3s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 45px #42cfff, 0 0 100px #087dc8;
+  }
+}
+
+button {
+  background: #073c60;
+  border: 1px solid #39caff;
+  color: white;
+  padding: 14px 22px;
+  border-radius: 25px;
+  margin: 8px;
+  font-size: 14px;
+}
+
+button:active {
+  background: #087db8;
+}
+
+.chat {
+  width: 90%;
+  max-width: 500px;
+  margin: 25px auto;
+}
+
+#messages {
+  height: 190px;
+  overflow-y: auto;
+  border: 1px solid #17618b;
+  border-radius: 12px;
+  padding: 12px;
+  background: #061322;
+}
+
+.message {
+  margin: 10px 0;
+  line-height: 1.5;
+}
+
+.input-area {
+  display: flex;
+  margin-top: 10px;
+  gap: 8px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border-radius: 20px;
+  border: 1px solid #17618b;
+  background: #061322;
+  color: white;
+}
+
+footer {
+  padding: 20px;
+  font-size: 11px;
+  color: #4688aa;
+}
+</style>
+</head>
+
+<body>
+
+<header>J.A.R.V.I.S.</header>
+
+<div class="status" id="status">SISTEMA EN ESPERA</div>
+
+<div class="orb"></div>
+
+<button onclick="escuchar()">ACTIVAR MICRÓFONO</button>
+
+<div class="chat">
+  <div id="messages">
+    <div class="message">JARVIS: Sistemas inicializados. Esperando instrucciones.</div>
+  </div>
+
+  <div class="input-area">
+    <input id="entrada" placeholder="Escribe una instrucción...">
+    <button onclick="enviar()">ENVIAR</button>
+  </div>
+</div>
+
+<footer>JARVIS PERSONAL ASSISTANT</footer>
+
+<script>
+const mensajes = document.getElementById("messages");
+const estado = document.getElementById("status");
+
+function mostrar(tipo, texto) {
+  const div = document.createElement("div");
+  div.className = "message";
+  div.textContent = tipo + ": " + texto;
+  mensajes.appendChild(div);
+  mensajes.scrollTop = mensajes.scrollHeight;
+}
+
+function hablar(texto) {
+  if (!("speechSynthesis" in window)) return;
+
+  speechSynthesis.cancel();
+
+  const voz = new SpeechSynthesisUtterance(texto);
+  voz.lang = "es-MX";
+  voz.rate = 0.9;
+
+  speechSynthesis.speak(voz);
+}
+
+function responder(texto) {
+  const t = texto.toLowerCase();
+  let respuesta = "He recibido tu instrucción. Esta función se conectará al sistema inteligente de JARVIS.";
+
+  if (t.includes("hola")) {
+    respuesta = "Hola. Sistemas JARVIS activos.";
+  } else if (t.includes("tu nombre")) {
+    respuesta = "Mi nombre es JARVIS. Estoy a tu servicio.";
+  } else if (t.includes("hora")) {
+    respuesta = "Son las " + new Date().toLocaleTimeString("es-MX");
+  } else if (t.includes("fecha")) {
+    respuesta = "Hoy es " + new Date().toLocaleDateString("es-MX");
+  } else if (t.includes("ayuda")) {
+    respuesta = "Estoy preparado para recibir instrucciones.";
+  }
+
+  mostrar("JARVIS", respuesta);
+  hablar(respuesta);
+}
+
+function enviar() {
+  const campo = document.getElementById("entrada");
+  const texto = campo.value.trim();
+
+  if (!texto) return;
+
+  mostrar("TÚ", texto);
+  campo.value = "";
+  responder(texto);
+}
+
+function escuchar() {
+  const Reconocimiento = window.SpeechRecognition ||
+                         window.webkitSpeechRecognition;
+
+  if (!Reconocimiento) {
+    mostrar("JARVIS", "El reconocimiento de voz no está disponible.");
+    return;
+  }
+
+  const reconocimiento = new Reconocimiento();
+  reconocimiento.lang = "es-MX";
+  reconocimiento.interimResults = false;
+
+  estado.textContent = "ESCUCHANDO...";
+
+  reconocimiento.onresult = function(event) {
+    const texto = event.results[0][0].transcript;
+    mostrar("TÚ", texto);
+    responder(texto);
+  };
+
+  reconocimiento.onerror = function() {
+    mostrar("JARVIS", "No pude reconocer la instrucción.");
+  };
+
+  reconocimiento.onend = function() {
+    estado.textContent = "SISTEMA EN ESPERA";
+  };
+
+  reconocimiento.start();
+}
+
+document.getElementById("entrada").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") enviar();
+});
+</script>
+
+</body>
+</html>
