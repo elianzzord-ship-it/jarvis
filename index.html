@@ -1,0 +1,200 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #050b14;
+  color: #65d9ff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+header {
+  padding: 25px;
+  border-bottom: 1px solid #164a68;
+  letter-spacing: 5px;
+}
+
+h1 {
+  font-size: 35px;
+  text-shadow: 0 0 15px #00aaff;
+}
+
+#estado {
+  color: #8baabd;
+  margin: 35px 0;
+}
+
+.circulo {
+  width: 190px;
+  height: 190px;
+  border: 3px solid #00bfff;
+  border-radius: 50%;
+  margin: 30px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 30px #008cff;
+  font-size: 48px;
+}
+
+button {
+  background: #073b58;
+  color: #65d9ff;
+  border: 1px solid #00bfff;
+  padding: 15px 22px;
+  border-radius: 12px;
+  font-size: 16px;
+  margin: 8px;
+}
+
+input {
+  width: 85%;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #00bfff;
+  background: #101c2a;
+  color: white;
+  font-size: 16px;
+}
+
+#respuesta {
+  margin: 30px 20px;
+  color: white;
+  min-height: 50px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>J.A.R.V.I.S.</h1>
+  <p>ASISTENTE PERSONAL</p>
+</header>
+
+<div id="estado">SISTEMA EN ESPERA</div>
+
+<div class="circulo">J</div>
+
+<h3>¿EN QUÉ PUEDO AYUDARLE?</h3>
+
+<button onclick="escuchar()">🎙 HABLAR CON JARVIS</button>
+
+<div style="margin-top:25px">
+  <input id="pregunta"
+  placeholder="Escribe tu pregunta...">
+  <button onclick="enviar()">ENVIAR</button>
+</div>
+
+<div id="respuesta">
+  Esperando instrucciones...
+</div>
+
+<script>
+const estado = document.getElementById("estado");
+const respuesta = document.getElementById("respuesta");
+
+function hablar(texto) {
+  speechSynthesis.cancel();
+
+  const voz = new SpeechSynthesisUtterance(texto);
+  voz.lang = "es-MX";
+  voz.rate = 1;
+
+  speechSynthesis.speak(voz);
+}
+
+function responder(texto) {
+  let mensaje = texto.toLowerCase();
+  let resultado = "";
+
+  if (mensaje.includes("hola")) {
+    resultado = "Buenos días. Estoy a sus órdenes.";
+  }
+  else if (mensaje.includes("hora")) {
+    resultado = "La hora actual es " +
+    new Date().toLocaleTimeString("es-MX");
+  }
+  else if (mensaje.includes("fecha") ||
+           mensaje.includes("día")) {
+    resultado = "Hoy es " +
+    new Date().toLocaleDateString("es-MX");
+  }
+  else if (mensaje.includes("cómo estás")) {
+    resultado = "Todos mis sistemas están funcionando correctamente.";
+  }
+  else if (mensaje.includes("tu nombre")) {
+    resultado = "Soy JARVIS, su asistente personal.";
+  }
+  else if (mensaje.includes("ayuda")) {
+    resultado = "Puedo decirle la hora, la fecha y responder algunos comandos.";
+  }
+  else {
+    resultado = "He recibido su instrucción. Mi inteligencia artificial todavía no está conectada.";
+  }
+
+  respuesta.textContent = resultado;
+  estado.textContent = "RESPONDIENDO";
+  hablar(resultado);
+}
+
+function enviar() {
+  const texto = document.getElementById("pregunta").value;
+
+  if (!texto.trim()) return;
+
+  responder(texto);
+  document.getElementById("pregunta").value = "";
+}
+
+function escuchar() {
+  const Reconocimiento =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Reconocimiento) {
+    respuesta.textContent =
+    "El navegador no admite reconocimiento de voz.";
+    return;
+  }
+
+  const reconocimiento = new Reconocimiento();
+
+  reconocimiento.lang = "es-MX";
+  reconocimiento.continuous = false;
+  reconocimiento.interimResults = false;
+
+  estado.textContent = "ESCUCHANDO...";
+
+  reconocimiento.onresult = function(event) {
+    const texto = event.results[0][0].transcript;
+    responder(texto);
+  };
+
+  reconocimiento.onerror = function() {
+    estado.textContent = "NO SE PUDO ESCUCHAR";
+  };
+
+  reconocimiento.onend = function() {
+    if (estado.textContent === "ESCUCHANDO...") {
+      estado.textContent = "SISTEMA EN ESPERA";
+    }
+  };
+
+  reconocimiento.start();
+}
+</script>
+
+</body>
+</html>
